@@ -40,3 +40,15 @@ conn.executemany('''
 ''', orders_test)
 
 print(conn.execute('''SELECT users.name FROM users LEFT JOIN orders ON users.id = orders.user_id WHERE orders.id IS NULL''').fetchall())
+print(conn.execute('''
+                    SELECT users.name, COALESCE(SUM(orders.amount), 0)
+                    FROM users LEFT JOIN orders ON users.id = orders.user_id
+                    AND orders.status = "paid"
+                    GROUP BY users.id''').fetchall())
+print(conn.execute(""" 
+                    SELECT users.name, COUNT(orders.id), COALESCE(SUM(orders.amount), 0) AS total_paid, COALESCE(AVG(orders.amount), 0)
+                    FROM users LEFT JOIN orders ON users.id = orders.user_id
+                    AND orders.status = 'paid'
+                    GROUP BY users.name, users.id
+                    HAVING total_paid > 1800
+                    ORDER BY total_paid DESC""").fetchall())
