@@ -39,16 +39,60 @@ conn.executemany('''
     VALUES (?, ?, ?)
 ''', orders_test)
 
+print(conn.execute(""" 
+    WITH users_stats AS (
+    SELECT users.name, users.city, COUNT(orders.id), COALESCE(SUM(orders.amount), 0) AS total_paid, COALESCE(AVG(orders.amount), 0)
+    FROM users LEFT JOIN orders ON users.id = orders.user_id
+    AND orders.status = 'paid'
+    GROUP BY users.name, users.id, users.city )
+    SELECT * FROM users_stats
+    WHERE total_paid > 1800
+    ORDER BY total_paid DESC """).fetchall())
+    
+
 print(conn.execute('''SELECT users.name FROM users LEFT JOIN orders ON users.id = orders.user_id WHERE orders.id IS NULL''').fetchall())
+
 print(conn.execute('''
                     SELECT users.name, COALESCE(SUM(orders.amount), 0)
                     FROM users LEFT JOIN orders ON users.id = orders.user_id
                     AND orders.status = "paid"
                     GROUP BY users.id''').fetchall())
+
 print(conn.execute(""" 
                     SELECT users.name, COUNT(orders.id), COALESCE(SUM(orders.amount), 0) AS total_paid, COALESCE(AVG(orders.amount), 0)
                     FROM users LEFT JOIN orders ON users.id = orders.user_id
                     AND orders.status = 'paid'
                     GROUP BY users.name, users.id
-                    HAVING total_paid > 1800
+                    HAVING SUM(orders.amount) > 1800
                     ORDER BY total_paid DESC""").fetchall())
+
+print(f" SQL запрос: {conn.execute(""" WITH users_stats AS (
+    SELECT users.name, users.city, COALESCE(SUM(orders.amount), 0) AS total_paid
+    FROM users LEFT JOIN orders ON users.id = orders.user_id
+    AND orders.status = 'paid'
+    GROUP BY users.name, users.id, users.city )
+    SELECT name, city, total_paid,
+    ROW_NUMBER() OVER(PARTITION BY city ORDER BY total_paid DESC) AS city_rank,
+    SUM(total_paid) OVER(PARTITION BY city) AS city_total 
+    FROM users_stats""").fetchall()} ")
+
+print(conn.execute("""
+    SELECT id, user_id, amount,
+    ROW_NUMBER() OVER(ORDER BY amount DESC) AS rn,
+    DENSE_RANK() OVER(ORDER BY amount DESC) AS dense_rank,
+    RANK() OVER(ORDER BY amount DESC) AS rnk
+    FROM orders""").fetchall())
+
+print(conn.execute("""
+    SELECT id, user_id, amount,
+    LAG(amount) OVER(PARTITION BY user_id ORDER BY id),
+    SUM(amount) OVER(PARTITION BY user_id ORDER BY id)
+    FROM orders WHERE status = 'paid' """).fetchall())
+    
+print(conn.execute("""
+    WITH ranked_orders AS (
+        SELECT id, ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY amount DESC) AS rn, amount FROM orders WHERE status = 'paid' )
+    SELECT id, amount FROM ranked_orders WHERE rn = 1 """).fetchall())
+
+
+
