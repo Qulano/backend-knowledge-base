@@ -50,7 +50,7 @@ print(conn.execute("""
     ORDER BY total_paid DESC """).fetchall())
     
 
-print(conn.execute('''SELECT users.name FROM users LEFT JOIN orders ON users.id = orders.user_id WHERE orders.id IS NULL''').fetchall())
+print(conn.execute('''SELECT users.name, orders.id FROM users LEFT JOIN orders ON users.id = orders.user_id WHERE orders.id IS NULL''').fetchall())
 
 print(conn.execute('''
                     SELECT users.name, COALESCE(SUM(orders.amount), 0)
@@ -93,6 +93,19 @@ print(conn.execute("""
     WITH ranked_orders AS (
         SELECT id, ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY amount DESC) AS rn, amount FROM orders WHERE status = 'paid' )
     SELECT id, amount FROM ranked_orders WHERE rn = 1 """).fetchall())
+    
+print(conn.execute("""
+    EXPLAIN QUERY PLAN SELECT * FROM orders WHERE user_id = 1""").fetchall())
+    
+conn.execute("""
+    CREATE INDEX idx_orders_user_id ON orders(user_id)""")
+    
+print(conn.execute("""
+    EXPLAIN QUERY PLAN SELECT * FROM orders WHERE user_id = 1""").fetchall())
+    
+print(conn.execute("""
+    SELECT COUNT(DISTINCT user_id), SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), SUM(CASE WHEN status = 'cancelled' THEN amount ELSE 0 END) FROM orders""").fetchall())
+
 
 
 
