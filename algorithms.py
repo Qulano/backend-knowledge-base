@@ -1,5 +1,6 @@
 import time
 from collections import deque
+import random
 
 # lts = [x for x in range(50000)]
 # start = time.perf_counter()
@@ -117,6 +118,57 @@ frends = {
     "Боря": ["Дима"]
 }
 print(bfs(frends, "Ты"))
+
+
+# анаграмма
+def an(file):
+    with open(file, "r", encoding="utf-8") as f:
+        result = {}
+        for element in f:
+            words = element.split()
+            for word in words:
+                clean_words = word.strip(".!?-,—")
+                if not clean_words.isalpha():
+                    continue
+                key = "".join(sorted(clean_words.lower()))
+                if key not in result:
+                    result[key] = [clean_words]
+                else:
+                    result[key].append(clean_words)
+        for group in result.values():
+            print(group)
+# an("test.txt")
+
+# Исходный вид стро из файла
+def transform(string):
+    if len(string) <= 3:
+        return string
+    first = string[0]
+    last = string[-1]
+    heap = list(string[1:-1])
+    random.shuffle(heap)
+    return first + "".join(heap) + last
+
+def words_heap(read_files):
+    with open(read_files, "r", encoding="utf-8") as file:
+        current_word = []
+        for line in file:
+            line_result = []
+            for char in line:
+                if char.isalpha():
+                    current_word.append(char)
+                else:
+                    if current_word:
+                        line_result.append(transform("".join(current_word)))
+                        current_word = []
+                    line_result.append(char)
+            yield "".join(line_result)
+        if current_word:
+            yield transform("".join(current_word))
+file_on_check = words_heap("test.txt")
+# for i in file_on_check:
+    # print(i, end="")
+
     
 
         
